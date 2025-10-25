@@ -26,6 +26,7 @@ public class EnregistrementClient extends JFrame {
 	byte[] userimage = null;
 	Statement pst;
 	ResultSet rs;
+	ResultSet rs2;
 	JLabel lblTitre, lblCode, lblNom, lblClasse, lblSexe, image1;
 	JTextField txtCode, txtNom;
 	JComboBox<String> comboSexe, comboClasse;
@@ -116,7 +117,7 @@ public class EnregistrementClient extends JFrame {
 		comboClasse.addItem("Platinum");
 		comboClasse.addItem("VIP");
 		comboClasse.addItem("Entreprise");
-		comboClasse.addItem("En Attente de validation");
+		comboClasse.addItem("En Attente");
 		pn.add(comboClasse);
 		
 		image1 = new JLabel();
@@ -154,6 +155,7 @@ public class EnregistrementClient extends JFrame {
 					
 					
 					userimage = bos.toByteArray();
+					fis.close();
 				}
 				catch (Exception e) {
 					e.printStackTrace();
@@ -184,16 +186,24 @@ public class EnregistrementClient extends JFrame {
 				String rq = "insert into clients(code,nom,sexe,classe,photo) values(?,?,?,?,?)";
 				
 				try {
-					PreparedStatement ps = con.maConnection().prepareStatement(rq);
-					ps.setString(1, num);
-					ps.setString(2, nom);
-					ps.setString(3, sexe);
-					ps.setString(4, classe);
-					ps.setBytes(5, userimage);
-					ps.executeUpdate();
-					JOptionPane.showMessageDialog(null, "Client Enregistré !",null, JOptionPane.INFORMATION_MESSAGE);
-					con.maConnection().close();
-					
+					String rq2 = "select * from clients where code =?";
+					PreparedStatement ps2 = con.maConnection().prepareStatement(rq2);
+					ps2.setString(1, num);
+					rs2 = ps2.executeQuery();
+					if(rs2.next() == false) {
+						PreparedStatement ps = con.maConnection().prepareStatement(rq);
+						ps.setString(1, num);
+						ps.setString(2, nom);
+						ps.setString(3, sexe);
+						ps.setString(4, classe);
+						ps.setBytes(5, userimage);
+						ps.executeUpdate();
+						JOptionPane.showMessageDialog(null, "Client Enregistré !",null, JOptionPane.INFORMATION_MESSAGE);
+						con.maConnection().close();
+					} else {
+						JOptionPane.showMessageDialog(null,"Ce Matricule existe déjà !", null, JOptionPane.ERROR_MESSAGE);
+						txtCode.setText("");
+					}
 				}
 				catch(SQLException ex) {
 					JOptionPane.showMessageDialog(null,"Erreur ! " + ex.getMessage(), null, JOptionPane.ERROR_MESSAGE);
@@ -268,11 +278,16 @@ public class EnregistrementClient extends JFrame {
 						comboSexe.setSelectedItem(rs.getString(3).trim());
 						comboClasse.setSelectedItem(rs.getString(4).trim());
 						try {
-							Blob blob1 = rs.getBlob("photo");
-							byte[] imageByte = blob1.getBytes(1, (int) blob1.length());
 							
-							ImageIcon imag =new ImageIcon(new ImageIcon(imageByte).getImage().getScaledInstance(150, 150, Image.SCALE_DEFAULT));
-							image1.setIcon(imag);
+						    Blob blob1 = rs.getBlob("photo");
+						    byte[] imageByte = blob1.getBytes(1, (int) blob1.length());
+
+						    ImageIcon imag = new ImageIcon(
+						        new ImageIcon(imageByte).getImage().getScaledInstance(150, 150, Image.SCALE_DEFAULT)
+						    );
+						    image1.setIcon(imag);
+
+						    userimage = imageByte;
 						}
 						catch (Exception e) {
 							JOptionPane.showMessageDialog(null,"Erreur ! " + e.getMessage(), null, JOptionPane.ERROR_MESSAGE);
